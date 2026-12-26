@@ -3,7 +3,7 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cleanText, formatDate, formatTime, parseDateTime, type Entry } from './model';
 import { useTheme } from './theme';
-import { Button, Field } from './ui';
+import { Button, ErrorText, Field } from './ui';
 
 type Props = { entry: Entry; onSave: (e: Entry) => void; onDelete: (e: Entry) => void; onClose: () => void };
 
@@ -36,7 +36,7 @@ export function EditSheet({ entry, onSave, onDelete, onClose }: Props) {
           <Field accessibilityLabel="Datum" placeholder="TT.MM.JJJJ" keyboardType="numbers-and-punctuation" value={date} onChangeText={setDate} style={s.date} />
           <Field accessibilityLabel="Uhrzeit" placeholder="HH:MM" keyboardType="numbers-and-punctuation" value={time} onChangeText={setTime} style={s.time} />
         </View>
-        {!!error && <Text accessibilityRole="alert" style={{ color: c.danger, fontSize: 15 }}>{error}</Text>}
+        <ErrorText>{error}</ErrorText>
         <Button label="Speichern" kind="primary" onPress={save} />
         <View style={s.actions}>
           <Button label="Löschen" kind="danger" onPress={() => onDelete(entry)} />

@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tagyourlife",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  // The web app, built with "npm run build:web" in the project root.
+  "assets": {
+    "directory": "../dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tagyourlife",
+      // Replace with the id printed by "wrangler d1 create tagyourlife".
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "ratelimits": [
+    { "name": "IP_LIMIT", "namespace_id": "7301", "simple": { "limit": 20, "period": 60 } },
+    { "name": "EMAIL_LIMIT", "namespace_id": "7302", "simple": { "limit": 10, "period": 60 } }
+  ]
+}

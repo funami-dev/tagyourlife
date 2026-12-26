@@ -2,14 +2,19 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { AccountScreen } from './src/AccountScreen';
+import { hasServer, store, useStoreState } from './src/appStore';
 import { EditSheet } from './src/EditSheet';
 import type { Entry } from './src/model';
 import { NowScreen } from './src/NowScreen';
 import { ReportScreen } from './src/ReportScreen';
 import { useTheme } from './src/theme';
-import { useEntries } from './src/useEntries';
 
 type Notice = { message: string; undo: () => void };
+
+type Tab = 'now' | 'report' | 'account';
+const TABS: [Tab, string][] = [['now', 'Jetzt'], ['report', 'Report']];
+if (hasServer) TABS.push(['account', 'Konto']);
 
 export default function App() {
   return (
@@ -22,11 +27,15 @@ export default function App() {
 
 function Main() {
   const c = useTheme();
-  const store = useEntries();
+  const { entries, status, saveFailed, account } = useStoreState();
   const now = useNow();
-  const [tab, setTab] = useState<'now' | 'report'>('now');
+  const [tab, setTab] = useState<Tab>('now');
   const [editing, setEditing] = useState<Entry | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+
+  // Undo must not carry an entry over into another account.
+  const accountId = account?.id;
+  useEffect(() => setNotice(null), [accountId]);
 
   useEffect(() => {
     if (!notice) return;
@@ -53,7 +62,7 @@ function Main() {
     <SafeAreaView style={[s.page, { backgroundColor: c.page }]}>
       <View style={s.column}>
         <View style={s.tabs} accessibilityRole="tablist">
-          {([['now', 'Jetzt'], ['report', 'Report']] as const).map(([key, label]) => (
+          {TABS.map(([key, label]) => (
             <Pressable
               key={key}
               accessibilityRole="tab"
@@ -65,21 +74,23 @@ function Main() {
           ))}
         </View>
 
-        {store.saveFailed && (
-          <Pressable accessibilityRole="button" onPress={store.retrySave} style={s.error}>
+        {saveFailed && (
+          <Pressable accessibilityRole="button" onPress={() => void store.save()} style={s.error}>
             <Text style={{ color: c.danger, fontSize: 15 }}>Speichern fehlgeschlagen. Tippen, um es erneut zu versuchen.</Text>
           </Pressable>
         )}
-        {store.status === 'failed' && (
+        {status === 'failed' && (
           <Text style={[s.error, { color: c.danger, fontSize: 15 }]}>
             Die gespeicherten Einträge konnten nicht gelesen werden. Es wurde nichts verändert. Bitte starte die App neu.
           </Text>
         )}
-        {store.status === 'ready' &&
+        {status === 'ready' &&
           (tab === 'now' ? (
-            <NowScreen entries={store.entries} now={now} onAdd={add} onEdit={setEditing} />
+            <NowScreen entries={entries} now={now} onAdd={add} onEdit={setEditing} />
+          ) : tab === 'account' ? (
+            <AccountScreen />
           ) : (
-            <ReportScreen entries={store.entries} now={now} />
+            <ReportScreen entries={entries} now={now} />
           ))}
 
         {notice && (
@@ -102,11 +113,14 @@ function Main() {
   );
 }
 
-/** Current time, refreshed every minute and on return to the app, so "Heute" stays right. */
+/** Current time, refreshed (along with the entries) every minute and on return to the app. */
 function useNow() {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const tick = () => setNow(Date.now());
+    const tick = () => {
+      setNow(Date.now());
+      if (AppState.currentState === 'active') void store.sync();
+    };
     const timer = setInterval(tick, 60_000);
     const sub = AppState.addEventListener('change', (state) => state === 'active' && tick());
     return () => {

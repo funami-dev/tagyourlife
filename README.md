@@ -3,10 +3,46 @@
 Kurze freie Texte festhalten, Reports nach Datum, Uhrzeit und Menge ansehen.
 Was die App kann und warum: [SPEC.md](SPEC.md).
 
+## Entwickeln
+
 ```sh
-npm install
-npm start          # QR-Code mit Expo Go scannen
-npm run web        # im Browser
-npm test
-npm run typecheck
+npm install && (cd server && npm install)
+npm run build:web            # einmalig, der Server erwartet den Ordner dist/
+(cd server && npm run dev)   # Server mit lokaler Datenbank auf http://localhost:8787
+npm run web                  # App im Browser
+npm start                    # App auf dem Handy mit Expo Go
+```
+
+Auf dem Handy zeigt `localhost` auf das Handy selbst. Dafür den Server mit
+`npm run dev -- --ip 0.0.0.0` starten und die App mit
+`EXPO_PUBLIC_API_URL=http://<IP-des-Rechners>:8787 npm start`.
+
+Prüfen: `npm test`, `npm run typecheck`, beides auch in `server/`.
+
+## Veröffentlichen (Cloudflare)
+
+Einmalig, in `server/`:
+
+```sh
+npx wrangler login
+npx wrangler d1 create tagyourlife   # ausgegebene database_id in wrangler.jsonc eintragen
+```
+
+Bei jeder neuen Version:
+
+```sh
+npm run build:web
+cd server && npm run migrate && npm run deploy
+```
+
+Danach ist die Webapp unter der ausgegebenen Adresse erreichbar. Für die iOS- und Android-App
+diese Adresse in `.env` eintragen (Vorlage: `.env.example`). Ohne Adresse läuft sie ohne Konto.
+
+Das Prüfen eines Passworts braucht mehr als die 10 ms Rechenzeit des kostenlosen Workers-Tarifs.
+Für den echten Betrieb ist deshalb Workers Paid nötig.
+
+Ersten Admin ernennen, nachdem du dich in der App registriert hast:
+
+```sh
+npx wrangler d1 execute DB --remote --command "UPDATE users SET role = 'admin' WHERE email = 'du@example.com'"
 ```

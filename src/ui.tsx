@@ -23,15 +23,17 @@ export function Chip(props: { label: string; selected?: boolean; hint?: string; 
   );
 }
 
-export function Button(props: { label: string; kind?: 'primary' | 'plain' | 'danger'; onPress: () => void }) {
+export function Button(props: { label: string; kind?: 'primary' | 'plain' | 'danger'; busy?: boolean; onPress: () => void }) {
   const c = useTheme();
   const primary = props.kind === 'primary';
   const color = primary ? '#ffffff' : props.kind === 'danger' ? c.danger : c.ink;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ busy: props.busy, disabled: props.busy }}
+      disabled={props.busy}
       onPress={props.onPress}
-      style={({ pressed }) => [s.button, primary && { backgroundColor: c.accent }, pressed && s.pressed]}>
+      style={({ pressed }) => [s.button, primary && { backgroundColor: c.accent }, (pressed || props.busy) && s.pressed]}>
       <Text style={[s.buttonText, { color }]}>{props.label}</Text>
     </Pressable>
   );
@@ -46,6 +48,12 @@ export function Field({ style, ...props }: TextInputProps) {
       style={[s.field, { color: c.ink, backgroundColor: c.surface, borderColor: c.axis }, style]}
     />
   );
+}
+
+export function ErrorText({ children }: { children: string }) {
+  const c = useTheme();
+  if (!children) return null;
+  return <Text accessibilityRole="alert" style={{ color: c.danger, fontSize: 15, lineHeight: 21 }}>{children}</Text>;
 }
 
 export function Card(props: { title: string; detail?: string; children: ReactNode }) {

@@ -1,0 +1,22 @@
+{
+  "name": "tagyourlife-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "types": "wrangler types --include-runtime=false",
+    "typecheck": "tsc",
+    "test": "node --test test/*.test.ts",
+    "migrate": "wrangler d1 migrations apply DB --remote",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^5.0.6"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/node": "^22.20.8",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.177.0"
+  }
+}

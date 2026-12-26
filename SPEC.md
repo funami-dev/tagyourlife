@@ -8,7 +8,9 @@ daraus Reports: **was, wann, wie oft**.
 ## Grundsätze
 1. **Ein Schritt:** Text tippen, Enter, fertig. Bekannte Tags: ein Tipp.
 2. **Keine Vorgaben:** keine Kategorien, keine Pflichtfelder, keine Bewertung durch die App.
-3. **Privat:** alles bleibt auf dem Gerät. Kein Konto, kein Server, offline nutzbar.
+3. **Privat:** Ohne Konto bleibt alles auf dem Gerät. Mit Konto liegen die Einträge zusätzlich auf dem Server;
+   Admins sehen in der App nur Konten, nie Einträge.
+4. **Gerät zuerst:** Schreiben und Auswerten gehen immer sofort, auch offline. Synchronisiert wird im Hintergrund.
 
 ## Begriffe
 | Begriff | Bedeutung |
@@ -35,14 +37,39 @@ Der ganze Text ist *ein* Tag; er wird nicht in Wörter oder an Kommas zerlegt.
 - **Häufigste Tags:** Rangliste mit Anzahl (max. 20).
 - Säule antippen zeigt den genauen Wert. Datum und Uhrzeit gelten in der Zeitzone des Geräts.
 
-## Technik
-- Expo / React Native, TypeScript; iOS, Android und Web aus einem Code. Heller und dunkler Modus.
-- AsyncStorage, ein Schlüssel pro Monat (`entries:2026-12`): Speichern schreibt nur den
-  betroffenen Monat, und kein Datensatz stößt an die Größengrenze von Android.
-- Sind gespeicherte Daten nicht lesbar, zeigt die App einen Fehler und schreibt nichts, statt etwas zu überschreiben.
-- Die Auswertung (`src/model.ts`) ist frei von UI und durch Tests abgedeckt.
+## Ansicht „Konto“
+- **Freiwillig:** Die App funktioniert auch ohne Konto.
+- **Registrieren und Anmelden** mit E-Mail und Passwort (ab 10 Zeichen). Beim ersten Anmelden auf einem Gerät
+  werden dessen Einträge ins Konto übernommen.
+- **Passwort vergessen:** Ein Admin erstellt einen Code (24 Stunden gültig, einmal verwendbar), das Mitglied
+  setzt damit ein neues Passwort. Die App verschickt keine E-Mails, Adressen werden daher nicht bestätigt.
+- **Abmelden** entfernt die Einträge vom Gerät. Fehlt dem Server noch etwas, warnt die App vorher.
+- **Passwort ändern** meldet alle anderen Geräte ab. **Konto löschen** entfernt sofort alle Daten.
+- Läuft die Sitzung ab (90 Tage ohne Nutzung) oder wird das Konto gesperrt, bleiben die Einträge auf dem Gerät.
+  Ein anderes Konto kann sich dort erst anmelden, wenn sie entfernt wurden.
 
-## Bewusst nicht in Version 1
-Konto und Synchronisierung, Export/Backup, Erinnerungen, Zahlenwerte im Text (`5 km`),
-automatische Stimmungsanalyse. Ohne Export gilt: App löschen heißt Daten löschen –
-Export ist deshalb der sinnvollste nächste Schritt.
+### Mitgliederverwaltung (nur Admins)
+- Mitglieder auflisten und nach E-Mail suchen, mit letzter Aktivität (auf den Tag genau).
+- Sperren und entsperren, Adminrechte geben und entziehen, Passwort-Code erstellen, löschen.
+- Das eigene Konto ist hier geschützt, damit sich kein Admin selbst aussperrt.
+- Der erste Admin wird direkt in der Datenbank ernannt (siehe README).
+
+## Synchronisierung
+- Bei Änderungen, beim Öffnen und jede Minute, in Paketen zu 500 Einträgen.
+- Wurde derselbe Eintrag auf zwei Geräten geändert, gilt die spätere Änderung.
+- Gelöschte Einträge bleiben auf dem Server als leere Markierung ohne Text, damit andere Geräte davon erfahren.
+
+## Technik
+- **App:** Expo / React Native, TypeScript; iOS, Android und Webapp aus einem Code. Heller und dunkler Modus.
+- **Webapp:** im Browser nutzbar und auf dem Startbildschirm installierbar. Mehrere Tabs bleiben auf gleichem Stand.
+  Zum Öffnen braucht sie Internet; einmal geöffnet, geht Schreiben auch offline.
+- **Gerätespeicher:** AsyncStorage, ein Schlüssel pro Monat (`entries:2026-12`). Sind Daten nicht lesbar, zeigt die
+  App einen Fehler und schreibt nichts, statt etwas zu überschreiben.
+- **Server** (`server/`): ein Cloudflare Worker liefert Webapp und API (`/api`) unter einer Adresse. Datenbank ist D1 (SQLite).
+- **Sicherheit:** Passwörter mit scrypt, Sitzungen und Codes nur als Hash gespeichert, Anmeldeversuche begrenzt.
+  Der Sitzungsschlüssel liegt auf dem Handy im sicheren Speicher des Systems, im Browser im localStorage.
+  Einträge sind auf dem Server nicht Ende-zu-Ende-verschlüsselt: Wer Zugriff auf die Datenbank hat, kann sie lesen.
+
+## Noch nicht enthalten
+E-Mail-Versand (Adresse bestätigen, Passwort selbst zurücksetzen), Export, Erinnerungen, Zahlenwerte im Text (`5 km`),
+automatische Stimmungsanalyse, Datenschutzerklärung und Impressum.
