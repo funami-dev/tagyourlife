@@ -236,7 +236,8 @@ export function createStore(deps: { storage: Storage; tokens: TokenStorage; api:
     remove: (entry: Entry) => edit(entry.id, null),
 
     login: async (email: string, password: string) => start(await api!.login(email, password)),
-    register: async (email: string, password: string) => start(await api!.register(email, password)),
+    register: async (email: string, password: string, invite: string) =>
+      start(await api!.register(email, password, invite)),
     reset: async (email: string, code: string, password: string) => start(await api!.reset(email, code, password)),
     changePassword: (current: string, password: string) => api!.changePassword(requireToken(), current, password),
     async deleteAccount(password: string) {
@@ -259,6 +260,9 @@ export function createStore(deps: { storage: Storage; tokens: TokenStorage; api:
       update: (id: string, change: { role?: Account['role']; blocked?: boolean }) =>
         api!.updateMember(requireToken(), id, change),
       createResetCode: (id: string) => api!.createResetCode(requireToken(), id),
+      invites: () => api!.invites(requireToken()),
+      createInvite: () => api!.createInvite(requireToken()),
+      deleteInvite: (code: string) => api!.deleteInvite(requireToken(), code),
       remove: (id: string) => api!.deleteMember(requireToken(), id),
     },
   };

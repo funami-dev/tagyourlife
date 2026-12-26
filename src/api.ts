@@ -5,6 +5,7 @@ export type Session = { token: string; user: Account };
 export type Change = { id: string; text: string; at: number; deleted: boolean };
 export type SyncResult = { user: Account; rev: number; more: boolean; changes: Change[] };
 export type Member = Account & { blocked: boolean; createdAt: number; lastSeenAt: number };
+export type Invite = { code: string; role: Account['role']; expiresAt: number };
 export type Api = ReturnType<typeof createApi>;
 
 export class ApiError extends Error {}
@@ -16,6 +17,7 @@ const MESSAGES: Record<string, string> = {
   email_taken: 'Für diese E-Mail-Adresse gibt es schon ein Konto.',
   wrong_login: 'E-Mail-Adresse oder Passwort ist falsch.',
   wrong_password: 'Das Passwort ist falsch.',
+  wrong_invite: 'Der Einladungscode ist falsch, abgelaufen oder schon benutzt.',
   wrong_code: 'Der Code ist falsch oder abgelaufen.',
   blocked: 'Dieses Konto ist gesperrt.',
   too_many_attempts: 'Zu viele Versuche. Bitte warte eine Minute.',
@@ -54,7 +56,8 @@ export function createApi(baseUrl: string) {
   const member = (id: string) => `/admin/members/${encodeURIComponent(id)}`;
 
   return {
-    register: (email: string, password: string) => post<Session>('/auth/register', { email, password }),
+    register: (email: string, password: string, invite: string) =>
+      post<Session>('/auth/register', { email, password, invite }),
     login: (email: string, password: string) => post<Session>('/auth/login', { email, password }),
     reset: (email: string, code: string, password: string) => post<Session>('/auth/reset', { email, code, password }),
     logout: (token: string) => post('/auth/logout', {}, token),
@@ -69,6 +72,9 @@ export function createApi(baseUrl: string) {
     updateMember: (token: string, id: string, change: { role?: Account['role']; blocked?: boolean }) =>
       call('PATCH', member(id), token, change),
     createResetCode: (token: string, id: string) => post<{ code: string }>(`${member(id)}/reset`, {}, token),
+    invites: (token: string) => call<{ invites: Invite[] }>('GET', '/admin/invites', token),
+    createInvite: (token: string) => post<Invite>('/admin/invites', {}, token),
+    deleteInvite: (token: string, code: string) => call('DELETE', `/admin/invites/${encodeURIComponent(code)}`, token),
     deleteMember: (token: string, id: string) => call('DELETE', member(id), token),
   };
 }

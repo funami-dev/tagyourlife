@@ -27,7 +27,7 @@ export const sha256 = (value: string) => createHash('sha256').update(value).dige
 export const newToken = () => randomBytes(32).toString('base64url');
 
 /** Ten characters (50 bits), without ones that are easily confused when read out. */
-export function newResetCode(): string {
+export function newCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   return [...randomBytes(10)].map((b) => alphabet[b % 32]).join('');
 }

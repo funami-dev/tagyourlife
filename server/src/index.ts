@@ -3,7 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
-import { hashPassword, newResetCode, newToken, sha256, verifyPassword } from './crypto.ts';
+import { hashPassword, newCode, newToken, sha256, verifyPassword } from './crypto.ts';
 
 type User = { id: string; email: string; role: 'member' | 'admin' };
 type App = { Bindings: Env; Variables: { user: User; tokenHash: string } };
@@ -128,18 +128,35 @@ async function checkOwnPassword(c: Context<App>, password: unknown) {
 
 // --- Account ---
 
+const findInvite = (env: Env, code: string) =>
+  env.DB.prepare('SELECT role FROM invites WHERE code = ? AND expires_at > ?')
+    .bind(code, Date.now()).first<{ role: User['role'] }>();
+
 app.post('/auth/register', async (c) => {
   const body = await readBody(c);
   const email = readEmail(body.email);
   const password = readNewPassword(body.password);
+  const code = readString(body.invite).trim().toUpperCase();
   await limit(c, email);
-  const user: User = { id: crypto.randomUUID(), email, role: 'member' };
+  const invite = await findInvite(c.env, code);
+  if (!invite) throw new Fail(403, 'wrong_invite');
+
+  const user: User = { id: crypto.randomUUID(), email, role: invite.role };
+  const passwordHash = await hashPassword(password);
   const now = Date.now();
-  const { meta } = await c.env.DB.prepare(
-    `INSERT INTO users (id, email, password_hash, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT (email) DO NOTHING`,
-  ).bind(user.id, email, await hashPassword(password), now, now).run();
-  if (meta.changes === 0) throw new Fail(409, 'email_taken');
+  // One transaction: the account needs the invite to still exist, and only a new account uses it up.
+  const [created] = await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO users (id, email, password_hash, role, created_at, last_seen_at)
+       SELECT ?1, ?2, ?3, role, ?4, ?4 FROM invites WHERE code = ?5 AND expires_at > ?4
+       ON CONFLICT (email) DO NOTHING`,
+    ).bind(user.id, email, passwordHash, now, code),
+    c.env.DB.prepare('DELETE FROM invites WHERE code = ? AND EXISTS (SELECT 1 FROM users WHERE id = ?)')
+      .bind(code, user.id),
+  ]);
+  if (created.meta.changes === 0) {
+    throw (await findInvite(c.env, code)) ? new Fail(409, 'email_taken') : new Fail(403, 'wrong_invite');
+  }
   return c.json(await startSession(c.env, user), 201);
 });
 
@@ -296,7 +313,7 @@ app.patch('/admin/members/:id', async (c) => {
 });
 
 app.post('/admin/members/:id/reset', async (c) => {
-  const code = newResetCode();
+  const code = newCode();
   const { meta } = await c.env.DB.prepare('UPDATE users SET reset_hash = ?, reset_expires_at = ? WHERE id = ?')
     .bind(sha256(code), Date.now() + DAY, otherMember(c)).run();
   if (meta.changes === 0) throw new Fail(404, 'not_found');
@@ -306,6 +323,29 @@ app.post('/admin/members/:id/reset', async (c) => {
 app.delete('/admin/members/:id', async (c) => {
   const row = await c.env.DB.prepare('DELETE FROM users WHERE id = ? RETURNING id').bind(otherMember(c)).first();
   if (!row) throw new Fail(404, 'not_found');
+  return c.json({});
+});
+
+app.get('/admin/invites', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT code, role, expires_at AS expiresAt FROM invites WHERE expires_at > ? ORDER BY expires_at DESC',
+  ).bind(Date.now()).all();
+  return c.json({ invites: results });
+});
+
+app.post('/admin/invites', async (c) => {
+  const now = Date.now();
+  const invite = { code: newCode(), role: 'member', expiresAt: now + 7 * DAY };
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM invites WHERE expires_at <= ?').bind(now),
+    c.env.DB.prepare('INSERT INTO invites (code, created_at, expires_at) VALUES (?, ?, ?)')
+      .bind(invite.code, now, invite.expiresAt),
+  ]);
+  return c.json(invite, 201);
+});
+
+app.delete('/admin/invites/:code', async (c) => {
+  await c.env.DB.prepare('DELETE FROM invites WHERE code = ?').bind(c.req.param('code')).run();
   return c.json({});
 });
 

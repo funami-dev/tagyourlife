@@ -23,6 +23,7 @@ const d1 = (...args: string[]) =>
 before(async () => {
   mkdirSync(join(dir, '../dist'), { recursive: true });
   d1('migrations', 'apply', 'DB');
+  d1('execute', 'DB', '--command', "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 99) INSERT INTO invites (code) SELECT 'TEST' || i FROM n");
   const probe = createServer().listen(0);
   await new Promise((r) => probe.once('listening', r));
   const { port } = probe.address() as AddressInfo;
@@ -52,6 +53,8 @@ after(() => {
 const PASSWORD = 'correct horse battery';
 let count = 0;
 const newEmail = () => `person${count++}@example.com`;
+const invite = () => `TEST${invites++}`;
+let invites = 0;
 const fails = (promise: Promise<unknown>, code: string) =>
   assert.rejects(promise, (e: Error) => (assert.equal(e.message, code), true));
 
@@ -74,11 +77,11 @@ const texts = (s: { getState(): { entries: { text: string }[] } }) => s.getState
 
 test('register, log in, wrong input', async () => {
   const email = newEmail();
-  await fails(api.register('nonsense', PASSWORD), 'invalid_email');
-  await fails(api.register(email, 'short'), 'weak_password');
-  const { user } = await api.register(` ${email.toUpperCase()} `, PASSWORD);
+  await fails(api.register('nonsense', PASSWORD, invite()), 'invalid_email');
+  await fails(api.register(email, 'short', invite()), 'weak_password');
+  const { user } = await api.register(` ${email.toUpperCase()} `, PASSWORD, invite());
   assert.deepEqual([user.email, user.role], [email, 'member']);
-  await fails(api.register(email, PASSWORD), 'email_taken');
+  await fails(api.register(email, PASSWORD, invite()), 'email_taken');
   await fails(api.login(email, 'wrong password'), 'wrong_login');
   await fails(api.login(newEmail(), PASSWORD), 'wrong_login');
   assert.equal((await api.login(email, PASSWORD)).user.id, user.id);
@@ -98,7 +101,7 @@ test('two devices: first upload, edits, deletion, conflict, restart', async () =
   const [devA, devB] = [device(), device()];
   const a = await devA.open();
   a.add('before the account');
-  await a.register(email, PASSWORD);
+  await a.register(email, PASSWORD, invite());
   await a.sync();
   const b = await devB.open();
   b.add('from b');
@@ -131,7 +134,7 @@ test('large first upload arrives completely', async () => {
   const list = Array.from({ length: 1234 }, (_, i) => ({ id: `e${i}`, text: `t${i}`, at: 1_700_000_000_000 + i }));
   devA.disk.set('entries:2023-11', JSON.stringify(list));
   const a = await devA.open();
-  await a.register(email, PASSWORD);
+  await a.register(email, PASSWORD, invite());
   await a.sync();
   assert.equal(a.getState().unsynced, 0);
   const b = await device().open();
@@ -141,7 +144,7 @@ test('large first upload arrives completely', async () => {
 });
 
 test('members are separated, also with equal entry ids', async () => {
-  const [x, y] = [await api.register(newEmail(), PASSWORD), await api.register(newEmail(), PASSWORD)];
+  const [x, y] = [await api.register(newEmail(), PASSWORD, invite()), await api.register(newEmail(), PASSWORD, invite())];
   const change = { id: 'same', at: 1, deleted: false, updatedAt: 1 };
   await api.sync(x.token, 0, [{ ...change, text: 'x' }]);
   assert.deepEqual((await api.sync(y.token, 0, [])).changes, []);
@@ -151,10 +154,10 @@ test('members are separated, also with equal entry ids', async () => {
 
 test('logout clears the device, keeps unsynced entries unless forced; other accounts are refused', async () => {
   const [email, other] = [newEmail(), newEmail()];
-  await api.register(other, PASSWORD);
+  await api.register(other, PASSWORD, invite());
   const dev = device();
   const s = await dev.open();
-  await s.register(email, PASSWORD);
+  await s.register(email, PASSWORD, invite());
   await s.sync();
   await api.logout(dev.token());
   s.add('written while signed out by the server');
@@ -174,7 +177,7 @@ test('logout clears the device, keeps unsynced entries unless forced; other acco
 
 test('changing the password signs out other devices; deleting the account removes it', async () => {
   const email = newEmail();
-  const one = await api.register(email, PASSWORD);
+  const one = await api.register(email, PASSWORD, invite());
   const two = await api.login(email, PASSWORD);
   await fails(api.changePassword(one.token, 'wrong password', 'another password'), 'wrong_password');
   await api.changePassword(one.token, PASSWORD, 'another password');
@@ -182,13 +185,13 @@ test('changing the password signs out other devices; deleting the account remove
   await api.sync(one.token, 0, []);
   await api.deleteAccount(one.token, 'another password');
   await fails(api.sync(one.token, 0, []), 'signed_out');
-  await api.register(email, PASSWORD);
+  await api.register(email, PASSWORD, invite());
 });
 
 test('admin: list, block, reset code, roles, delete; members may not', async () => {
-  const boss = await api.register('boss@example.com', PASSWORD);
+  const boss = await api.register('boss@example.com', PASSWORD, invite());
   const email = newEmail();
-  const m = await api.register(email, PASSWORD);
+  const m = await api.register(email, PASSWORD, invite());
   for (const call of [
     () => api.members(m.token, '', 0),
     () => api.updateMember(m.token, m.user.id, { role: 'admin' }),
@@ -221,8 +224,31 @@ test('admin: list, block, reset code, roles, delete; members may not', async () 
   await fails(api.sync(again.token, 0, []), 'signed_out');
 });
 
+test('only an invite admits, once, and only while valid', async () => {
+  d1('execute', 'DB', '--command', "INSERT INTO invites (code, role, expires_at) VALUES ('CHIEF', 'admin', 9e15), ('OLD', 'admin', 1)");
+  await fails(api.register(newEmail(), PASSWORD, ''), 'wrong_invite');
+  await fails(api.register(newEmail(), PASSWORD, 'OLD'), 'wrong_invite');
+  const email = newEmail();
+  const chief = await api.register(email, PASSWORD, 'chief ');
+  assert.equal(chief.user.role, 'admin');
+  await fails(api.register(newEmail(), PASSWORD, 'CHIEF'), 'wrong_invite');
+
+  const { code } = await api.createInvite(chief.token);
+  assert.ok((await api.invites(chief.token)).invites.some((i) => i.code === code));
+  await fails(api.register(email, PASSWORD, code), 'email_taken'); // does not use up the code
+  const race = await Promise.allSettled([1, 2, 3].map(() => api.register(newEmail(), PASSWORD, code)));
+  const joined = race.filter((r) => r.status === 'fulfilled');
+  assert.deepEqual(joined.map((r) => r.value.user.role), ['member']);
+  await fails(api.createInvite(joined[0].value.token), 'forbidden');
+  await fails(api.invites(joined[0].value.token), 'forbidden');
+
+  const withdrawn = await api.createInvite(chief.token);
+  await api.deleteInvite(chief.token, withdrawn.code);
+  await fails(api.register(newEmail(), PASSWORD, withdrawn.code), 'wrong_invite');
+});
+
 test('malformed requests are refused, not stored', async () => {
-  const { token } = await api.register(newEmail(), PASSWORD);
+  const { token } = await api.register(newEmail(), PASSWORD, invite());
   const send = (body: string) =>
     fetch(`${url}/api/sync`, { method: 'POST', body, headers: { Authorization: `Bearer ${token}` } }).then((r) => r.status);
   for (const body of ['', '[]', '{"since":-1,"changes":[]}', '{"since":0,"changes":[null]}', '{"since":0,"changes":[{"id":"a","text":"x","at":"y","updatedAt":1}]}']) {

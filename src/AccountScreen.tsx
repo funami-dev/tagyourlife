@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { errorMessage } from './api';
 import { store, useStoreState } from './appStore';
+import { InvitesCard } from './InvitesCard';
 import { MembersCard } from './MembersCard';
 import { useTheme } from './theme';
 import { Button, Card, Chip, ErrorText, Field } from './ui';
@@ -14,6 +15,7 @@ export function AccountScreen() {
       {account && <Status />}
       {account && sync !== 'signedOut' && (
         <>
+          {account.role === 'admin' && <InvitesCard />}
           {account.role === 'admin' && <MembersCard ownId={account.id} />}
           <ChangePassword />
           <DeleteAccount />
@@ -42,7 +44,7 @@ export function useAction() {
   return { busy, error, run };
 }
 
-const MODES = [['login', 'Anmelden'], ['register', 'Registrieren'], ['reset', 'Code einlösen']] as const;
+const MODES = [['login', 'Anmelden'], ['register', 'Registrieren'], ['reset', 'Passwort vergessen']] as const;
 
 function SignIn({ knownEmail }: { knownEmail?: string }) {
   const c = useTheme();
@@ -55,7 +57,7 @@ function SignIn({ knownEmail }: { knownEmail?: string }) {
   const submit = () =>
     run(() =>
       mode === 'login' ? store.login(email, password)
-      : mode === 'register' ? store.register(email, password)
+      : mode === 'register' ? store.register(email, password, code)
       : store.reset(email, code, password));
 
   return (
@@ -67,21 +69,24 @@ function SignIn({ knownEmail }: { knownEmail?: string }) {
       </Text>
       <View style={s.chips}>
         {MODES.map(([key, label]) => (
-          <Chip key={key} label={label} selected={mode === key} onPress={() => setMode(key)} />
+          <Chip key={key} label={label} selected={mode === key} onPress={() => { setMode(key); setCode(''); }} />
         ))}
       </View>
       {mode === 'reset' && (
         <Text style={[s.text, { color: c.muted }]}>
-          Passwort vergessen? Bitte einen Admin um einen Code und wähle hier ein neues Passwort.
+          Bitte einen Admin um einen Passwort-Code und wähle hier ein neues Passwort.
         </Text>
+      )}
+      {mode === 'register' && (
+        <Text style={[s.text, { color: c.muted }]}>Neue Mitglieder brauchen einen Einladungscode von einem Admin.</Text>
       )}
       <Field
         accessibilityLabel="E-Mail" placeholder="E-Mail" value={email} onChangeText={setEmail}
         autoComplete="email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
       />
-      {mode === 'reset' && (
+      {mode !== 'login' && (
         <Field
-          accessibilityLabel="Code" placeholder="Code" value={code} onChangeText={setCode}
+          accessibilityLabel="Code" placeholder={mode === 'register' ? 'Einladungscode' : 'Passwort-Code'} value={code} onChangeText={setCode}
           autoCapitalize="characters" autoCorrect={false} autoComplete="off"
         />
       )}
@@ -91,7 +96,7 @@ function SignIn({ knownEmail }: { knownEmail?: string }) {
         autoComplete={mode === 'login' ? 'current-password' : 'new-password'} onSubmitEditing={submit}
       />
       <ErrorText>{error}</ErrorText>
-      <Button label={MODES.find(([key]) => key === mode)![1]} kind="primary" busy={busy} onPress={submit} />
+      <Button label={mode === 'reset' ? 'Passwort setzen' : MODES.find(([key]) => key === mode)![1]} kind="primary" busy={busy} onPress={submit} />
     </Card>
   );
 }

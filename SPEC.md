@@ -39,6 +39,7 @@ Der ganze Text ist *ein* Tag; er wird nicht in Wörter oder an Kommas zerlegt.
 
 ## Ansicht „Konto“
 - **Freiwillig:** Die App funktioniert auch ohne Konto.
+- **Nur mit Einladung:** Zum Registrieren braucht man einen Code von einem Admin (7 Tage gültig, einmal verwendbar).
 - **Registrieren und Anmelden** mit E-Mail und Passwort (ab 10 Zeichen). Beim ersten Anmelden auf einem Gerät
   werden dessen Einträge ins Konto übernommen.
 - **Passwort vergessen:** Ein Admin erstellt einen Code (24 Stunden gültig, einmal verwendbar), das Mitglied
@@ -49,10 +50,11 @@ Der ganze Text ist *ein* Tag; er wird nicht in Wörter oder an Kommas zerlegt.
   Ein anderes Konto kann sich dort erst anmelden, wenn sie entfernt wurden.
 
 ### Mitgliederverwaltung (nur Admins)
+- Einladungen erstellen, offene Einladungen ansehen und zurückziehen.
 - Mitglieder auflisten und nach E-Mail suchen, mit letzter Aktivität (auf den Tag genau).
 - Sperren und entsperren, Adminrechte geben und entziehen, Passwort-Code erstellen, löschen.
 - Das eigene Konto ist hier geschützt, damit sich kein Admin selbst aussperrt.
-- Der erste Admin wird direkt in der Datenbank ernannt (siehe README).
+- Der erste Admin registriert sich mit einem Code, der direkt in der Datenbank erzeugt wird (siehe README).
 
 ## Synchronisierung
 - Bei Änderungen, beim Öffnen und jede Minute, in Paketen zu 500 Einträgen.
@@ -66,7 +68,7 @@ Der ganze Text ist *ein* Tag; er wird nicht in Wörter oder an Kommas zerlegt.
 - **Gerätespeicher:** AsyncStorage, ein Schlüssel pro Monat (`entries:2026-12`). Sind Daten nicht lesbar, zeigt die
   App einen Fehler und schreibt nichts, statt etwas zu überschreiben.
 - **Server** (`server/`): ein Cloudflare Worker liefert Webapp und API (`/api`) unter einer Adresse. Datenbank ist D1 (SQLite).
-- **Sicherheit:** Passwörter mit scrypt, Sitzungen und Codes nur als Hash gespeichert, Anmeldeversuche begrenzt.
+- **Sicherheit:** Passwörter mit scrypt, Sitzungen und Passwort-Codes nur als Hash gespeichert, Anmeldeversuche begrenzt.
   Der Sitzungsschlüssel liegt auf dem Handy im sicheren Speicher des Systems, im Browser im localStorage.
   Einträge sind auf dem Server nicht Ende-zu-Ende-verschlüsselt: Wer Zugriff auf die Datenbank hat, kann sie lesen.
 

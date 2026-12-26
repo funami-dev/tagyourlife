@@ -41,8 +41,12 @@ diese Adresse in `.env` eintragen (Vorlage: `.env.example`). Ohne Adresse läuft
 Das Prüfen eines Passworts braucht mehr als die 10 ms Rechenzeit des kostenlosen Workers-Tarifs.
 Für den echten Betrieb ist deshalb Workers Paid nötig.
 
-Ersten Admin ernennen, nachdem du dich in der App registriert hast:
+Registrieren geht nur mit Einladung. Den Code für den ersten Admin erzeugst du in `server/`,
+er wird im Ergebnis angezeigt und gilt 7 Tage:
 
 ```sh
-npx wrangler d1 execute DB --remote --command "UPDATE users SET role = 'admin' WHERE email = 'du@example.com'"
+npx wrangler d1 execute DB --remote --command "INSERT INTO invites (code, role) VALUES (hex(randomblob(8)), 'admin') RETURNING code"
 ```
+
+Alle weiteren Einladungen erstellt der Admin in der App unter „Konto“.
+Zum lokalen Entwickeln denselben Befehl mit `--local` statt `--remote` ausführen.
