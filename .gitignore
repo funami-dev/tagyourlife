@@ -44,3 +44,6 @@ yarn-error.*
 .wrangler/
 .dev.vars*
 .env
+
+# Vercel
+.vercel/

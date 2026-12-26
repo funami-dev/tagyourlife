@@ -50,3 +50,10 @@ npx wrangler d1 execute DB --remote --command "INSERT INTO invites (code, role) 
 
 Alle weiteren Einladungen erstellt der Admin in der App unter „Konto“.
 Zum lokalen Entwickeln denselben Befehl mit `--local` statt `--remote` ausführen.
+
+## Testversion auf Vercel
+
+`vercel.json` baut nur die Webapp, ohne Server und ohne Konto. Einträge bleiben im jeweiligen Browser.
+
+Auf [vercel.com/new](https://vercel.com/new) dieses Repo importieren und „Deploy“ drücken, alle Einstellungen kommen
+aus `vercel.json`. Danach wird jeder Push automatisch veröffentlicht.

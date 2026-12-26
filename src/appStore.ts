@@ -8,9 +8,14 @@ import { createStore, type TokenStorage } from './store';
 const TOKEN_KEY = 'session';
 const web = Platform.OS === 'web';
 
-/** The deployed web app is served by the API's own server; everything else needs the address. */
+/**
+ * The web app deployed with the server is served from the same address; everything else needs
+ * EXPO_PUBLIC_API_URL. The value "off" builds the app without accounts.
+ */
+const configured = process.env.EXPO_PUBLIC_API_URL;
 const serverUrl =
-  process.env.EXPO_PUBLIC_API_URL || (web && !__DEV__ ? '' : __DEV__ ? 'http://localhost:8787' : null);
+  configured === 'off' ? null
+  : configured || (web && !__DEV__ ? '' : __DEV__ ? 'http://localhost:8787' : null);
 export const hasServer = serverUrl !== null;
 
 const tokens: TokenStorage = web
