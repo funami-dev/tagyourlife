@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { errorMessage } from './api';
-import { store, useStoreState } from './appStore';
+import { hasServer, store, useStoreState } from './appStore';
+import { BackupCard } from './BackupCard';
 import { InvitesCard } from './InvitesCard';
 import { MembersCard } from './MembersCard';
 import { useTheme } from './theme';
+import { useAction } from './useAction';
 import { Button, Card, Chip, ErrorText, Field } from './ui';
 
 export function AccountScreen() {
   const { account, sync } = useStoreState();
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
-      {(!account || sync === 'signedOut') && <SignIn knownEmail={account?.email} />}
+      {hasServer && (!account || sync === 'signedOut') && <SignIn knownEmail={account?.email} />}
       {account && <Status />}
+      <BackupCard />
       {account && sync !== 'signedOut' && (
         <>
           {account.role === 'admin' && <InvitesCard />}
@@ -23,25 +25,6 @@ export function AccountScreen() {
       )}
     </ScrollView>
   );
-}
-
-/** Runs one action at a time and keeps its error message. */
-export function useAction() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  async function run(action: () => Promise<unknown>) {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    try {
-      await action();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return { busy, error, run };
 }
 
 const MODES = [['login', 'Anmelden'], ['register', 'Registrieren'], ['reset', 'Passwort vergessen']] as const;

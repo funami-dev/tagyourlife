@@ -56,6 +56,12 @@ Der ganze Text ist *ein* Tag; er wird nicht in Wörter oder an Kommas zerlegt.
 - Das eigene Konto ist hier geschützt, damit sich kein Admin selbst aussperrt.
 - Der erste Admin registriert sich mit einem Code, der direkt in der Datenbank erzeugt wird (siehe README).
 
+## Sicherung (Reiter „Konto“, ohne Server „Daten“)
+- **Speichern:** alle Einträge als eine JSON-Datei, am Handy über das Teilen-Menü, am Computer als Download.
+- **Einlesen:** fehlende Einträge kommen dazu, auch inzwischen gelöschte. Vorhandene bleiben unverändert,
+  doppeltes Einlesen erzeugt keine Doppelten. Eine beschädigte oder fremde Datei wird ganz abgelehnt.
+- Die Datei ist nicht verschlüsselt.
+
 ## Synchronisierung
 - Bei Änderungen, beim Öffnen und jede Minute, in Paketen zu 500 Einträgen.
 - Wurde derselbe Eintrag auf zwei Geräten geändert, gilt die spätere Änderung.
@@ -73,5 +79,5 @@ Der ganze Text ist *ein* Tag; er wird nicht in Wörter oder an Kommas zerlegt.
   Einträge sind auf dem Server nicht Ende-zu-Ende-verschlüsselt: Wer Zugriff auf die Datenbank hat, kann sie lesen.
 
 ## Noch nicht enthalten
-E-Mail-Versand (Adresse bestätigen, Passwort selbst zurücksetzen), Export, Erinnerungen, Zahlenwerte im Text (`5 km`),
+E-Mail-Versand (Adresse bestätigen, Passwort selbst zurücksetzen), Erinnerungen, Zahlenwerte im Text (`5 km`),
 automatische Stimmungsanalyse, Datenschutzerklärung und Impressum.

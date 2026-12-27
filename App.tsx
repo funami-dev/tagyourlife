@@ -13,8 +13,7 @@ import { useTheme } from './src/theme';
 type Notice = { message: string; undo: () => void };
 
 type Tab = 'now' | 'report' | 'account';
-const TABS: [Tab, string][] = [['now', 'Jetzt'], ['report', 'Report']];
-if (hasServer) TABS.push(['account', 'Konto']);
+const TABS: [Tab, string][] = [['now', 'Jetzt'], ['report', 'Report'], ['account', hasServer ? 'Konto' : 'Daten']];
 
 export default function App() {
   return (

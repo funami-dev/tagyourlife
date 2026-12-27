@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { errorMessage, type Member } from './api';
 import { store } from './appStore';
-import { useAction } from './AccountScreen';
+import { useAction } from './useAction';
 import { formatDate } from './model';
 import { useTheme } from './theme';
 import { Button, Card, ErrorText, Field } from './ui';

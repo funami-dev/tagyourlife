@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { createApi, type Api } from '../../src/api.ts';
+import { createBackup, readBackup } from '../../src/backup.ts';
 import { createStore } from '../../src/store.ts';
 
 const dir = join(import.meta.dirname, '..');
@@ -141,6 +142,25 @@ test('large first upload arrives completely', async () => {
   await b.login(email, PASSWORD);
   await b.sync();
   assert.deepEqual(texts(b), texts(a));
+});
+
+test('a backup restores deleted entries, on every device', async () => {
+  const email = newEmail();
+  const a = await device().open();
+  await a.register(email, PASSWORD, invite());
+  a.add('one');
+  const gone = a.add('two');
+  const backup = createBackup(a.getState().entries, Date.now());
+  await a.sync();
+  a.remove(gone);
+  await a.sync();
+  assert.equal(a.importEntries(readBackup(backup.content)!), 1);
+  assert.equal(a.importEntries(readBackup(backup.content)!), 0);
+  await a.sync();
+  const b = await device().open();
+  await b.login(email, PASSWORD);
+  await b.sync();
+  assert.deepEqual(texts(b), ['one', 'two']);
 });
 
 test('members are separated, also with equal entry ids', async () => {

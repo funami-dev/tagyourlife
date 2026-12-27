@@ -111,12 +111,12 @@ export function createStore(deps: { storage: Storage; tokens: TokenStorage; api:
     return sortEntries([...added, ...kept]);
   }
 
-  function edit(id: string, entry: Entry | null) {
+  function edit(changes: { id: string; entry: Entry | null }[]) {
     if (state.account) {
       lastStamp = Math.max(Date.now(), lastStamp + 1);
-      pending.set(id, lastStamp);
+      changes.forEach(({ id }) => pending.set(id, lastStamp));
     }
-    set({ entries: apply([{ id, entry }]) });
+    set({ entries: apply(changes) });
     void save();
     clearTimeout(syncTimer);
     if (token) syncTimer = setTimeout(() => void sync(), 1500);
@@ -228,12 +228,19 @@ export function createStore(deps: { storage: Storage; tokens: TokenStorage; api:
       const at = Date.now();
       const id = `${at.toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       const entry = { id, text: cleanText(text), at };
-      edit(id, entry);
+      edit([{ id, entry }]);
       return entry;
     },
     /** Replaces the entry with the same id, or puts a removed one back. */
-    put: (entry: Entry) => edit(entry.id, entry),
-    remove: (entry: Entry) => edit(entry.id, null),
+    put: (entry: Entry) => edit([{ id: entry.id, entry }]),
+    remove: (entry: Entry) => edit([{ id: entry.id, entry: null }]),
+    /** Adds the entries that are not here yet and returns how many that were. */
+    importEntries(entries: Entry[]): number {
+      const known = new Set(state.entries.map((e) => e.id));
+      const missing = new Map(entries.filter((e) => !known.has(e.id)).map((e) => [e.id, e]));
+      if (missing.size > 0) edit([...missing].map(([id, entry]) => ({ id, entry })));
+      return missing.size;
+    },
 
     login: async (email: string, password: string) => start(await api!.login(email, password)),
     register: async (email: string, password: string, invite: string) =>
