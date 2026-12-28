@@ -7,7 +7,7 @@ Was die App kann und warum: [SPEC.md](SPEC.md).
 
 ```sh
 npm install && (cd server && npm install)
-npm run build:web            # einmalig, der Server erwartet den Ordner dist/
+npm run build:web            # einmalig, der lokale Server liefert auch die Webapp aus
 (cd server && npm run dev)   # Server mit lokaler Datenbank auf http://localhost:8787
 npm run web                  # App im Browser
 npm start                    # App auf dem Handy mit Expo Go
@@ -19,24 +19,25 @@ Auf dem Handy zeigt `localhost` auf das Handy selbst. Dafür den Server mit
 
 Prüfen: `npm test`, `npm run typecheck`, beides auch in `server/`.
 
-## Veröffentlichen (Cloudflare)
+## Veröffentlichen
 
-Einmalig, in `server/`:
-
-```sh
-npx wrangler login
-npx wrangler d1 create tagyourlife   # ausgegebene database_id in wrangler.jsonc eintragen
-```
-
-Bei jeder neuen Version:
+- **Webapp:** Vercel baut sie bei jedem Push nach den Angaben in `vercel.json`. Beim Import des Repos muss
+  „Root Directory“ auf dem obersten Ordner stehen, nicht auf `server`.
+- **Server:** Cloudflare Worker `tagyourlife` mit der D1-Datenbank `tagyourlife` (Speicherort EU). Neue Version, in `server/`:
 
 ```sh
-npm run build:web
-cd server && npm run migrate && npm run deploy
+npx wrangler login          # einmalig
+npm run migrate && npm run deploy
 ```
 
-Danach ist die Webapp unter der ausgegebenen Adresse erreichbar. Für die iOS- und Android-App
-diese Adresse in `.env` eintragen (Vorlage: `.env.example`). Ohne Adresse läuft sie ohne Konto.
+Ändert sich die Adresse des Servers, muss sie in `vercel.json` an beiden Stellen angepasst werden, für die iOS- und
+Android-App in `.env` (Vorlage: `.env.example`). Mit `EXPO_PUBLIC_API_URL=off` entsteht eine App ohne Konto.
+
+Alternativ liefert der Worker auch die Webapp aus, dann läuft alles unter einer Adresse:
+`npm run build:web`, danach in `server/` `npm run deploy:all`.
+
+Für ein anderes Cloudflare-Konto: `npx wrangler d1 create tagyourlife --jurisdiction eu` und die ausgegebene ID in
+`wrangler.jsonc` eintragen.
 
 Das Prüfen eines Passworts braucht mehr als die 10 ms Rechenzeit des kostenlosen Workers-Tarifs.
 Für den echten Betrieb ist deshalb Workers Paid nötig.
@@ -50,10 +51,3 @@ npx wrangler d1 execute DB --remote --command "INSERT INTO invites (code, role) 
 
 Alle weiteren Einladungen erstellt der Admin in der App unter „Konto“.
 Zum lokalen Entwickeln denselben Befehl mit `--local` statt `--remote` ausführen.
-
-## Testversion auf Vercel
-
-`vercel.json` baut nur die Webapp, ohne Server und ohne Konto. Einträge bleiben im jeweiligen Browser.
-
-Auf [vercel.com/new](https://vercel.com/new) dieses Repo importieren und „Deploy“ drücken, alle Einstellungen kommen
-aus `vercel.json`. Danach wird jeder Push automatisch veröffentlicht.

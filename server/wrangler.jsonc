@@ -5,19 +5,15 @@
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
   "upload_source_maps": true,
+  "workers_dev": true,
+  "preview_urls": false,
   "observability": { "enabled": true, "traces": { "enabled": true } },
-  // The web app, built with "npm run build:web" in the project root.
-  "assets": {
-    "directory": "../dist",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "tagyourlife",
-      // Replace with the id printed by "wrangler d1 create tagyourlife".
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      // Not a secret. For another Cloudflare account: the id printed by "wrangler d1 create tagyourlife".
+      "database_id": "b35ad7b1-7601-48c5-846d-b68b90ed9d8b"
     }
   ],
   "ratelimits": [

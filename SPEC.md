@@ -73,7 +73,8 @@ Der ganze Text ist *ein* Tag; er wird nicht in Wörter oder an Kommas zerlegt.
   Zum Öffnen braucht sie Internet; einmal geöffnet, geht Schreiben auch offline.
 - **Gerätespeicher:** AsyncStorage, ein Schlüssel pro Monat (`entries:2026-12`). Sind Daten nicht lesbar, zeigt die
   App einen Fehler und schreibt nichts, statt etwas zu überschreiben.
-- **Server** (`server/`): ein Cloudflare Worker liefert Webapp und API (`/api`) unter einer Adresse. Datenbank ist D1 (SQLite).
+- **Server** (`server/`): ein Cloudflare Worker mit der API (`/api`). Datenbank ist D1 (SQLite), Speicherort EU.
+  Die Webapp liegt auf Vercel; der Worker kann sie auch selbst ausliefern.
 - **Sicherheit:** Passwörter mit scrypt, Sitzungen und Passwort-Codes nur als Hash gespeichert, Anmeldeversuche begrenzt.
   Der Sitzungsschlüssel liegt auf dem Handy im sicheren Speicher des Systems, im Browser im localStorage.
   Einträge sind auf dem Server nicht Ende-zu-Ende-verschlüsselt: Wer Zugriff auf die Datenbank hat, kann sie lesen.

@@ -1,7 +1,7 @@
 // Runs the real app store against the real Worker (local workerd and D1).
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,7 +22,6 @@ const d1 = (...args: string[]) =>
   execFileSync(process.execPath, [wrangler, 'd1', ...args, '--local', '--persist-to', data], { cwd: dir, env, stdio: 'pipe' }).toString();
 
 before(async () => {
-  mkdirSync(join(dir, '../dist'), { recursive: true });
   d1('migrations', 'apply', 'DB');
   d1('execute', 'DB', '--command', "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 99) INSERT INTO invites (code) SELECT 'TEST' || i FROM n");
   const probe = createServer().listen(0);
